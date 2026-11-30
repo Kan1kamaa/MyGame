@@ -13,6 +13,8 @@ protected:
 		int	  m_attachID;	//アタッチID
 		int   m_index;		//再生中のアニメID
 		int   m_state;		//アニメの状態(ループor再生後停止)
+		int   m_prevAttachID;	//ブレンド中の「前のアニメ」のアタッチID(無ければ-1)
+		float m_blendRate;		//「今のアニメ」の割合(0.0～1.0。1.0でブレンド終了)
 	}ANIM_DATA;
 
 	ANIM_DATA m_animData;	//アニメーションデータ 一式
@@ -46,6 +48,12 @@ public:
 	int GetAnimAttachID() const { return m_animData.m_attachID; }
 
 private:
-	//安全にアニメをデタッチ
+	//安全にアニメをデタッチ(今のアニメと前のアニメの両方)
 	void DetachAnim();
+
+	//ブレンド中の「前のアニメ」だけをデタッチ
+	void DetachPrevAnim();
+
+	//今のアニメと前のアニメに、割合を設定する
+	void ApplyBlendRate();
 };

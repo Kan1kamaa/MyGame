@@ -2,6 +2,9 @@
 
 using namespace std;
 
+//false の間はすべてのサウンドを鳴らさない(true に戻すと鳴る)
+static const bool SOUND_ENABLED = false;
+
 //ロードする音楽データのパス
 static const char* FILE_PATH[SoundManager::SOUND_NUM] = {
 	"Data//Sound//bgm00.mp3","Data//Sound//se_plshot.mp3","Data//Sound//se_explore.mp3"
@@ -47,6 +50,9 @@ void SoundManager::Load()
 //音楽再生
 bool SoundManager::Play(tagSoundID id, int type, bool isStart)
 {
+	//サウンドは一旦オフ
+	if (SOUND_ENABLED == false)return false;
+
 	return !PlaySoundMem(m_hndl[id], type, isStart);
 }
 

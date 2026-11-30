@@ -5,6 +5,8 @@
 static const VECTOR VEC_ZERO{ 0.0f,0.0f,0.0f };
 static const float MOVE_RANGE = 300.0f;		//移動可能範囲(プレイヤーのMOVE_RANGE_X / MOVE_RANGE_Zと同じ)
 static const float ENEMY_RAD = 5.0f;		//当たり判定の値
+static const int ENEMY_MAX_HP = 50;			//最大HP
+static const int ENEMY_ATTACK_POWER = 10;	//攻撃力
 static const float ENEMY_SCALE = 0.08f;		//Golemモデルの表示倍率(見た目が大きすぎ/小さすぎる場合はここを調整)
 static const float ANIM_SPEED = 0.3f;		//アニメーション再生速度
 static const int INVINCIBLE_TIME = 30;      //被弾後の無敵時間(フレーム数。60=約1秒)
@@ -47,7 +49,7 @@ Enemy::~Enemy()
 void Enemy::Init()
 {
 	EnemyBase::Init();
-	m_status.Init(50,10);
+	m_status.Init(ENEMY_MAX_HP, ENEMY_ATTACK_POWER);
 	m_radius = ENEMY_RAD;
 	m_scale = { ENEMY_SCALE, ENEMY_SCALE, ENEMY_SCALE };
 	m_speed = VEC_ZERO;
@@ -339,6 +341,17 @@ bool Enemy::Request(const VECTOR& pos, const VECTOR& speed)
 	m_speed = speed;
 	m_isActive = true;
 	ClearElement();
+
+	//倒した敵の枠を再利用するので、HPや前回の状態を最初に戻す
+	m_status.Init(ENEMY_MAX_HP, ENEMY_ATTACK_POWER);
+	m_state = Search;
+	m_isDying = false;
+	m_invincibleCnt = 0;
+	m_pullCnt = 0;
+	m_stunCnt = 0;
+	m_attackCoolCnt = 0;
+	m_flashCnt = 0;
+	m_shockCnt = 0;
 	//すぐにランダムな方向へ動き出す
 	RandomizeDirection();
 

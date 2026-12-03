@@ -10,7 +10,7 @@ namespace {
 	const float RUNSTART_LUNGE_SPEED = 0.8f; //走り出しモーション中に前方へ加速する量(通常の移動速度に上乗せ)
 	const float JUMP_ATTACK_BOOST = 5.0f;   //空中攻撃開始時に与える上向きの速度(最後まで空中で出せるように)
 
-	const char* WEAPON_FILE_PATH = "Data/Models/Weapon/katana2.mv1"; //刀のモデルファイル
+	const char* WEAPON_FILE_PATH = "Data/Models/Weapon/GreatSword.mv1"; //剣のモデルファイル
 	const char* HAND_FRAME_NAME_L = "Hand.L"; //左手のボーン名
 	const char* HAND_FRAME_NAME_R = "Hand.R"; //右手のボーン名
 	const float WEAPON_SCALE = 1.0f / 8.0f;  //刀のモデルのサイズ調整倍率

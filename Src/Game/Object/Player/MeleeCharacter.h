@@ -25,8 +25,10 @@ private:
 	void StartJumpAttack(float& velocityY);
 	//スキルモーションを再生する
 	void StartSkill();
-	//必殺技モーションを再生する
+	//必殺技を開始する(カットインから再生)
 	void StartUlt();
+	//必殺技の後半(斬撃)を開始する
+	void StartUltAttack();
 	//被弾モーションを再生する
 	void StartDamege();
 	//被弾モーション大を再生する
@@ -52,6 +54,8 @@ public:
 	void ResetToIdle();
 	bool IsAttacking() const;
 	bool IsAttackActive() const;
+	//必殺技のカットイン中かどうか
+	bool IsUltCutIn() const;
 	//走り出し(=回避)モーション中かどうか。この間は無敵にする
 	bool IsDodging() const;
 	bool IsDamageMotion()const;

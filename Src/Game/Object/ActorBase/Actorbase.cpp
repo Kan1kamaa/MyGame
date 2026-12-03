@@ -79,6 +79,17 @@ void ActorBase::RequestLoopAnim(int index, float animSpeed, int animSrcHndl, boo
 	m_animData.m_state = ANIMSTATE_LOOP;
 }
 
+//前のアニメと混ぜずに切り替える
+void ActorBase::RequestAnimNoBlend(int index, float animSpeed)
+{
+	RequestAnim(index, animSpeed);
+
+	//前のアニメはすぐ外して、今のアニメを100%にする
+	DetachPrevAnim();
+	m_animData.m_blendRate = 1.0f;
+	ApplyBlendRate();
+}
+
 //安全にアニメをデタッチ(今のアニメと前のアニメの両方)
 void ActorBase::DetachAnim()
 {

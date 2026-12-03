@@ -2,7 +2,7 @@
 #include "../../System/ModelUtil.h"
 
 namespace {
-	const float ANIM_SPEED = 0.55f;	  //アニメーションの速度
+	const float ANIM_SPEED = 0.50f;	  //アニメーションの速度
 	const float ATTACK_DIST = 15.0f;     //プレイヤーの前に出す距離
 	const float COMBO_CHAIN_RATIO = 0.9f; //この割合を過ぎたら次の段へつなげられる(モーション終盤)
 	const float LUNGE_WINDOW_RATIO = 0.35f; //攻撃モーションの最初のこの割合の間だけ踏み込む
@@ -49,7 +49,8 @@ namespace {
 		ANIMID_RUNSTART,    //走り出しモーション
 		ANIMID_SKILL,       //スキルモーション
 		ANIMID_TPAUSE,      //Tポーズモーション
-		ANIMID_ULT,         //必殺技モーション
+		ANIMID_ULT,         //必殺技モーション(後半の斬撃。ゲームカメラ)
+		ANIMID_ULT_CUTIN,   //必殺技カットイン(前半。Cam_Pos/Cam_Targetのカメラ)
 		ANIMID_WALK,		//歩きモーション
 		
 
@@ -152,10 +153,16 @@ void MeleeCharacter::StartSkill()
 	m_effectRequest = EffectManager::EFFECT_SWORDSKILL;
 }
 
-//必殺技モーションを再生する
+//必殺技を開始する(まずカットインを再生し、終わったらStartUltAttackで後半へ)
 void MeleeCharacter::StartUlt()
 {
-	RequestAnim(ANIMID_ULT, ANIM_SPEED);
+	RequestAnim(ANIMID_ULT_CUTIN, ANIM_SPEED);
+}
+
+//必殺技の後半(斬撃)を開始する。カットインからはカメラが切り替わるので混ぜずに切り替える
+void MeleeCharacter::StartUltAttack()
+{
+	RequestAnimNoBlend(ANIMID_ULT, ANIM_SPEED);
 	m_attackStarted = true;
 	m_effectRequest = EffectManager::EFFECT_SWORDULT;
 }
@@ -406,6 +413,13 @@ void MeleeCharacter::UpdateAnimState(bool isAttackInput, bool isMoveInput, bool 
 			RequestLoopAnim(ANIMID_IDLE, ANIM_SPEED);
 		}
 		break;
+	case ANIMID_ULT_CUTIN: //今は必殺技カットイン中
+		//カットインを最後まで再生し終えたら後半の斬撃へ
+		if (m_animData.m_nowFrm >= m_animData.m_endFrm)
+		{
+			StartUltAttack();
+		}
+		break;
 	case ANIMID_ULT: //今は必殺技モーション中
 		//必殺技モーションを最後まで再生し終えたら待機に戻る
 		if (m_animData.m_nowFrm >= m_animData.m_endFrm)
@@ -498,13 +512,31 @@ bool MeleeCharacter::IsAttacking() const
 	{
 		return true;
 	}
+	if (m_animData.m_index == ANIMID_ULT_CUTIN)
+	{
+		return true;
+	}
+	return false;
+}
+
+//必殺技のカットイン中かどうか(カットイン用カメラに切り替える判定に使う)
+bool MeleeCharacter::IsUltCutIn() const
+{
+	if (m_animData.m_index == ANIMID_ULT_CUTIN)
+	{
+		return true;
+	}
 	return false;
 }
 
 //前方に攻撃の当たり判定を出すべきモーション中かどうか
-//通常攻撃1〜3段・ジャンプ攻撃・スキル・必殺技のどれかを再生中ならtrue
+//通常攻撃1〜3段・ジャンプ攻撃・スキル・必殺技のどれかを再生中ならtrue(カットイン中は当てない)
 bool MeleeCharacter::IsAttackActive() const
 {
+	if (IsUltCutIn() == true)
+	{
+		return false;
+	}
 	return IsAttacking();
 }
 

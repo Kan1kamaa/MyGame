@@ -43,6 +43,9 @@ public:
 
 	void RequestLoopAnim(int index, float animSpeed, int animSrcHndl = -1, bool isCheck = false);
 
+	//アニメーション再生(前のアニメと混ぜずに一瞬で切り替える。カメラが切り替わる場面用)
+	void RequestAnimNoBlend(int index, float animSpeed);
+
 	//デバッグ用:現在再生中のアニメ番号とアタッチ結果(-1ならアタッチ失敗)
 	int GetAnimIndex() const { return m_animData.m_index; }
 	int GetAnimAttachID() const { return m_animData.m_attachID; }

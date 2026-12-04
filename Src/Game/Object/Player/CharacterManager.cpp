@@ -529,6 +529,11 @@ void CharacterManager::HitCalc(const ObjectBase& other)
 	{
 		return;
 	}
+	//必殺技中(カットインと斬撃)は無敵
+	if (m_char.IsUsingUlt() == true)
+	{
+		return;
+	}
 	m_status.AddDamage(other.GetAttackPower());
 	m_invincibleCnt = INVINCIBLE_TIME;
 	//攻撃力がBIGDAMAGE_LINE以上なら大ダメージ
@@ -589,6 +594,12 @@ bool CharacterManager::PopEffectRequest(EffectManager::EffectId& id, VECTOR& pos
 	pos = m_pos;
 	rotY = m_rot.y;
 	return true;
+}
+
+//カットイン中のカメラ座標を取り次ぐ(m_charがprivateなので、PlaySceneはここから取得する)
+bool CharacterManager::GetCutInCamera(VECTOR& pos, VECTOR& target)const
+{
+	return m_char.GetCutInCamera(pos, target);
 }
 
 //----------------------

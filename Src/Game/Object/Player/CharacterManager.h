@@ -94,4 +94,9 @@ public:
 	//@id : 出すエフェクト  @pos : 出す基準座標(足元)  @rotY : キャラの向き
 	//@return : true = 要求あり false = 要求なし
 	bool PopEffectRequest(EffectManager::EffectId& id, VECTOR& pos, float& rotY);
+
+	//必殺技カットイン中のカメラ座標を取得する(PlaySceneがカメラに反映する)
+	//@pos : カメラの位置  @target : カメラが見る位置
+	//@return : true = カットイン中で取得成功  false = それ以外
+	bool GetCutInCamera(VECTOR& pos, VECTOR& target)const;
 };

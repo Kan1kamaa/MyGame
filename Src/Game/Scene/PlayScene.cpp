@@ -125,7 +125,13 @@ void PlayScene::Update()
 	enemy.Update();
 	boss.Update();
 	camera.Update();
-
+	//必殺技のカットイン中は、通常のカメラ設定をモーション側のカメラで上書きする
+	//(player.Update()でアニメが進んだ後、かつcamera.Update()の後に行うこと)
+	VECTOR cutPos, cutTarget;
+	if (player.GetCutInCamera(cutPos, cutTarget) == true)
+	{
+		SetCameraPositionAndTarget_UpVecY(cutPos, cutTarget);
+	}
 	effect.Update();
 }
 

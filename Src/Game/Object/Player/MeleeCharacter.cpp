@@ -13,9 +13,11 @@ namespace {
 	const char* WEAPON_FILE_PATH = "Data/Models/Weapon/GreatSword.mv1"; //剣のモデルファイル
 	const char* HAND_FRAME_NAME_L = "Hand.L"; //左手のボーン名
 	const char* HAND_FRAME_NAME_R = "Hand.R"; //右手のボーン名
+	const char* CAM_POS_FRAME_NAME = "Cam_Pos";       //カットイン用:カメラを置く位置のボーン名
+	const char* CAM_TARGET_FRAME_NAME = "Cam_Target"; //カットイン用:カメラが見る位置のボーン名
 	const float WEAPON_SCALE = 1.0f / 8.0f;  //刀のモデルのサイズ調整倍率
 	//右手用の補正(通常攻撃・スキル・必殺技で使う刀)
-	const float WEAPON_ROT_X = 0.0f;         //刀の傾き(前後)の補正。刃が下を向くよう反転
+	const float WEAPON_ROT_X = DX_PI_F/2;         //刀の傾き(前後)の補正。X軸まわりに90度回す
 	const float WEAPON_ROT_Y = DX_PI_F;      //刀の向き(左右)の補正
 	const float WEAPON_ROT_Z = 0.0f;         //刃の向き(刀身に沿った回転)の補正
 
@@ -63,7 +65,7 @@ namespace {
 //----------------------
 MeleeCharacter::MeleeCharacter() : m_comboStage(0), m_prevAttackInput(false), m_comboQueued(false),
 m_attackStarted(false), m_weaponHndl(-1), m_weaponHndl2(-1), m_handFrameIndexL(-1), m_handFrameIndexR(-1),
-m_effectRequest(-1)
+m_effectRequest(-1), m_camPosIndex(-1), m_camTargetIndex(-1)
 {
 }
 
@@ -91,6 +93,8 @@ void MeleeCharacter::Load()
 		//左手・右手のボーン番号を調べておく(見つからなければ-1のまま)
 		m_handFrameIndexL = MV1SearchFrame(m_hndl, HAND_FRAME_NAME_L);
 		m_handFrameIndexR = MV1SearchFrame(m_hndl, HAND_FRAME_NAME_R);
+		m_camPosIndex = MV1SearchFrame(m_hndl, CAM_POS_FRAME_NAME);
+		m_camTargetIndex = MV1SearchFrame(m_hndl, CAM_TARGET_FRAME_NAME);
 	}
 
 	if (m_weaponHndl == -1)
@@ -519,6 +523,20 @@ bool MeleeCharacter::IsAttacking() const
 	return false;
 }
 
+//必殺技中(カットインと斬撃の両方)かどうか
+bool MeleeCharacter::IsUsingUlt() const
+{
+	if (m_animData.m_index == ANIMID_ULT_CUTIN)
+	{
+		return true;
+	}
+	if (m_animData.m_index == ANIMID_ULT)
+	{
+		return true;
+	}
+	return false;
+}
+
 //必殺技のカットイン中かどうか(カットイン用カメラに切り替える判定に使う)
 bool MeleeCharacter::IsUltCutIn() const
 {
@@ -630,6 +648,22 @@ bool MeleeCharacter::PopAttackStart()
 	}
 	return false;
 }
+
+//カットイン中のカメラの位置と注視点を、モデル内のカメラ用ボーンから取得する
+//@pos, target : 取得した座標を書き込む(戻り値がfalseのときは何も書き込まない)
+//@return : true = 取得成功  false = カットイン中でない、またはボーンが見つからない
+bool MeleeCharacter::GetCutInCamera(VECTOR& pos, VECTOR& target) const
+{
+	if (IsUltCutIn() == false || m_camPosIndex < 0 || m_camTargetIndex < 0)
+	{
+		return false;
+	}
+	//今のアニメの時間でのボーンのワールド座標を読む
+	pos = MV1GetFramePosition(m_hndl, m_camPosIndex);
+	target = MV1GetFramePosition(m_hndl, m_camTargetIndex);
+	return true;
+}
+
 float MeleeCharacter::GetAttackPower()const
 {
 	switch (m_animData.m_index)

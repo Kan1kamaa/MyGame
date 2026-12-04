@@ -16,7 +16,8 @@ private:
 	int m_weaponHndl2;     //刀のモデルハンドル(右手用。ジャンプ攻撃の両手持ちでのみ使う)
 	int m_handFrameIndexL; //左手のボーン(フレーム)番号。見つからなければ-1
 	int m_handFrameIndexR; //右手のボーン(フレーム)番号。見つからなければ-1
-
+	int m_camPosIndex;     //カットイン用カメラ位置のボーン(フレーム)番号。見つからなければ負の値
+	int m_camTargetIndex;  //カットイン用カメラ注視点のボーン(フレーム)番号。見つからなければ負の値
 	//指定した段の攻撃モーションを開始する
 	void StartAttack(int stage);
 	//ジャンプ開始モーションを再生する
@@ -56,6 +57,8 @@ public:
 	bool IsAttackActive() const;
 	//必殺技のカットイン中かどうか
 	bool IsUltCutIn() const;
+	//必殺技中(カットインと斬撃の両方)かどうか。この間は無敵にする
+	bool IsUsingUlt() const;
 	//走り出し(=回避)モーション中かどうか。この間は無敵にする
 	bool IsDodging() const;
 	bool IsDamageMotion()const;
@@ -72,6 +75,9 @@ public:
 	void DrawWeapon();
 	int GetWeaponFrameIndex() const { return m_handFrameIndexL; }
 	int GetWeaponFrameIndexR() const { return m_handFrameIndexR; }
+
+	//カットイン中のカメラの位置と注視点を取得する。カットイン中でなければfalse
+	bool GetCutInCamera(VECTOR& pos, VECTOR& target)const;
 
 	float GetAttackPower() const override;
 

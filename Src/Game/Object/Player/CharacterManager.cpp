@@ -459,6 +459,7 @@ void CharacterManager::Update()
 {
 	m_char.Update();
 	m_char.UpdateWeapon();
+	m_char.UpdateUltFace();
 }
 
 //----------------------
@@ -612,6 +613,12 @@ float CharacterManager::GetCutInFrame() const
 bool CharacterManager::GetSwordPos(VECTOR& pos) const
 {
 	return m_char.GetSwordPos(pos);
+}
+
+//必殺技の斬撃中にカメラが追いかける位置を取り次ぐ
+bool CharacterManager::GetUltAttackFocus(VECTOR& pos) const
+{
+	return m_char.GetUltAttackFocus(pos);
 }
 
 //----------------------

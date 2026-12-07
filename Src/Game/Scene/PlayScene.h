@@ -41,6 +41,11 @@ private:
 	float m_whiteRate = 0.0f;			//画面の白さ(0.0=白くない 〜 1.0=真っ白)
 	float m_whiteReturnStart = 0.0f;	//カットイン終了時点の白さ(ここから白を引かせる)
 	int   m_whiteReturnCnt = 0;			//カットイン終了後、白が引くまでの残りフレーム数
+
+	//--- 必殺技の斬撃中のカメラ(高く引いた位置から見下ろす) ---
+	float  m_ultCamRate = 0.0f;			//斬撃用カメラの割合(0.0=通常のカメラ 〜 1.0=斬撃用カメラ)
+	VECTOR m_ultCamTarget = { 0.0f, 0.0f, 0.0f };	//斬撃用カメラの注視点(腰を少し遅れて追いかける)
+	VECTOR m_ultCamDir = { 0.0f, 0.0f, 1.0f };		//斬撃用カメラを置く水平方向(注視点から見た向き。斬撃開始時に決める)
 public:
 	//描画
 	void Draw();
@@ -50,6 +55,8 @@ private:
 	void UpdateUltCutIn();
 	//演出をすべてやめて、最初の状態に戻す
 	void ResetUltCutIn();
+	//必殺技の斬撃中は、通常のカメラを高く引いたカメラで上書きする(終わったらゆっくり通常に戻す)
+	void UpdateUltCamera();
 	//初期化
 	void Init();
 	//ロード

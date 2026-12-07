@@ -4,13 +4,20 @@
 static const VECTOR BOSS_SPAWN_POS = { 0.0f, 0.0f, 300.0f };
 
 //必殺技カットインの演出タイミング(カットインのアニメの何フレーム目か)
-static const float CUTIN_CHARGE_START = 60.0f;		//手が剣を握った瞬間:cutin_chargeを再生(剣のボーンに追従させる)
-static const float CUTIN_WHITE_OUT_START = 168.0f;	//ホワイトアウト開始:cutin_chargeを止めて画面を白くしていく
-static const float CUTIN_WHITE_FULL = 174.0f;		//真っ白:決めポーズのカメラに切り替わる。同じフレームでcutin_burstを再生
-static const float CUTIN_WHITE_IN_END = 186.0f;		//白が引ききる
-static const float CUTIN_WHITE2_START = 216.0f;		//2回目のホワイトアウト開始
-static const float CUTIN_WHITE2_FULL = 228.0f;		//真っ白:cutin_burstを止める(ゲームに戻る)
+//(Ult_CutInは0〜120フレーム。歩き0〜30、手31〜60、顔61〜92、決めポーズ93〜120)
+static const float CUTIN_CHARGE_START = 54.0f;		//手が剣を握った瞬間:cutin_chargeを再生(剣のボーンに追従させる)
+static const float CUTIN_WHITE_OUT_START = 88.0f;	//ホワイトアウト開始:cutin_chargeを止めて画面を白くしていく
+static const float CUTIN_WHITE_FULL = 93.0f;		//真っ白:決めポーズのカメラに切り替わる。同じフレームでcutin_burstを再生
+static const float CUTIN_WHITE_IN_END = 99.0f;		//白が引ききる
+static const float CUTIN_WHITE2_START = 112.0f;		//2回目のホワイトアウト開始
+static const float CUTIN_WHITE2_FULL = 120.0f;		//真っ白:cutin_burstを止める(ゲームに戻る)
 static const int   CUTIN_RETURN_FRAMES = 12;		//カットイン終了後、ゲーム画面で白が引くまでのフレーム数
+
+//必殺技の斬撃中のカメラ(参考動画のように、高い位置から引いて全体を見せる)
+static const float ULT_CAM_DISTANCE = 120.0f;		//注視点からカメラまでの距離(通常のカメラは50)
+static const float ULT_CAM_PITCH = 0.85f;			//見下ろす角度(ラジアン。約50度)
+static const float ULT_CAM_FOLLOW = 0.15f;			//注視点が腰を追いかける速さ(1.0で遅れなし)
+static const int   ULT_CAM_RETURN_FRAMES = 30;		//斬撃が終わってから通常のカメラに戻るまでのフレーム数
 
 //カットインのフレーム数から、画面の白さ(0.0〜1.0)を求める
 static float CalcCutInWhite(float frame)
@@ -182,9 +189,64 @@ void PlayScene::Update()
 	{
 		SetCameraPositionAndTarget_UpVecY(cutPos, cutTarget);
 	}
+	//斬撃中は高く引いたカメラにする
+	UpdateUltCamera();
 	//カットイン中のエフェクトと白さを進める(手のボーンの位置はplayer.Update()の後に読む)
 	UpdateUltCutIn();
 	effect.Update();
+}
+
+//必殺技の斬撃中のカメラ
+//通常のカメラ(camera.Update()で設定済み)の位置・注視点と、斬撃用カメラの位置・注視点を割合で混ぜて設定する
+void PlayScene::UpdateUltCamera()
+{
+	VECTOR normalPos = GetCameraPosition();
+	VECTOR normalTarget = GetCameraTarget();
+
+	VECTOR focus;
+	if (player.GetUltAttackFocus(focus) == true)
+	{
+		if (m_ultCamRate <= 0.0f)
+		{
+			//斬撃の始まり:カットイン明けの白で隠れているので、すぐに斬撃用カメラにする
+			//カメラを置く向きは、今の通常カメラの水平方向を使う(途中でマウスを動かしても回らないよう固定)
+			VECTOR dir = VSub(normalPos, normalTarget);
+			dir.y = 0.0f;
+			if (VSize(dir) > 0.001f)
+			{
+				m_ultCamDir = VNorm(dir);
+			}
+			m_ultCamTarget = focus;
+		}
+		m_ultCamRate = 1.0f;
+		//注視点は腰を少し遅れて追いかける(ジャンプや急降下でカメラががくがくしないように)
+		m_ultCamTarget = VAdd(m_ultCamTarget, VScale(VSub(focus, m_ultCamTarget), ULT_CAM_FOLLOW));
+	}
+	else if (m_ultCamRate > 0.0f)
+	{
+		//斬撃が終わったら、だんだん通常のカメラに戻す
+		m_ultCamRate -= 1.0f / (float)ULT_CAM_RETURN_FRAMES;
+		if (m_ultCamRate < 0.0f)
+		{
+			m_ultCamRate = 0.0f;
+		}
+	}
+
+	if (m_ultCamRate <= 0.0f)
+	{
+		return;
+	}
+
+	//斬撃用カメラの位置:注視点から、決めた水平方向へ引いて、上に持ち上げる
+	VECTOR offset = VScale(m_ultCamDir, cosf(ULT_CAM_PITCH) * ULT_CAM_DISTANCE);
+	offset.y = sinf(ULT_CAM_PITCH) * ULT_CAM_DISTANCE;
+	VECTOR ultPos = VAdd(m_ultCamTarget, offset);
+
+	//なめらかに混ぜる(始めと終わりをゆっくりにする)
+	float t = m_ultCamRate * m_ultCamRate * (3.0f - 2.0f * m_ultCamRate);
+	VECTOR pos = VAdd(normalPos, VScale(VSub(ultPos, normalPos), t));
+	VECTOR target = VAdd(normalTarget, VScale(VSub(m_ultCamTarget, normalTarget), t));
+	SetCameraPositionAndTarget_UpVecY(pos, target);
 }
 
 //演出をすべてやめて、最初の状態に戻す

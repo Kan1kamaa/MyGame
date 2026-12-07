@@ -103,4 +103,6 @@ public:
 	float GetCutInFrame() const;
 	//剣を持っている手のボーンの座標を取得する。見つからなければfalse
 	bool GetSwordPos(VECTOR& pos) const;
+	//必殺技の斬撃中にカメラが追いかける位置(腰)を取得する。斬撃中でなければfalse
+	bool GetUltAttackFocus(VECTOR& pos) const;
 };

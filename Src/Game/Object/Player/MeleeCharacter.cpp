@@ -15,6 +15,14 @@ namespace {
 	const char* HAND_FRAME_NAME_R = "Hand.R"; //右手のボーン名
 	const char* CAM_POS_FRAME_NAME = "Cam_Pos";       //カットイン用:カメラを置く位置のボーン名
 	const char* CAM_TARGET_FRAME_NAME = "Cam_Target"; //カットイン用:カメラが見る位置のボーン名
+	const char* WEAPON_ULT_FRAME_NAME = "Weapon_Ult"; //必殺技中に剣を置くボーン名(Blenderの剣はこのボーンの子)
+	const char* HIPS_FRAME_NAME = "hips";             //腰のボーン名
+	//Weapon_Ultの補正行列を求めるときに使う、必殺技(斬撃)のアニメのフレーム。
+	//このフレームではBlenderの剣が右手でふつうに握られているので、右手に持たせたときと同じ位置になるように合わせる
+	const float WEAPON_ULT_REF_FRAME = 56.0f;
+	//カットインの表情のシェイプ名
+	const char* SHAPE_BLINK_NAME = "EYE_Blink";
+	const char* SHAPE_ANGRY_NAME = "BRM_Angry";
 	const float WEAPON_SCALE = 1.0f / 8.0f;  //刀のモデルのサイズ調整倍率
 	//右手用の補正(通常攻撃・スキル・必殺技で使う刀)
 	const float WEAPON_ROT_X = DX_PI_F/2;         //刀の傾き(前後)の補正。X軸まわりに90度回す
@@ -65,7 +73,8 @@ namespace {
 //----------------------
 MeleeCharacter::MeleeCharacter() : m_comboStage(0), m_prevAttackInput(false), m_comboQueued(false),
 m_attackStarted(false), m_weaponHndl(-1), m_weaponHndl2(-1), m_handFrameIndexL(-1), m_handFrameIndexR(-1),
-m_effectRequest(-1), m_camPosIndex(-1), m_camTargetIndex(-1)
+m_effectRequest(-1), m_camPosIndex(-1), m_camTargetIndex(-1), m_weaponUltIndex(-1), m_hipsIndex(-1),
+m_weaponUltAdjust(MGetIdent()), m_isFaceActive(false), m_blinkShapeNum(0), m_angryShapeNum(0)
 {
 }
 
@@ -95,6 +104,15 @@ void MeleeCharacter::Load()
 		m_handFrameIndexR = MV1SearchFrame(m_hndl, HAND_FRAME_NAME_R);
 		m_camPosIndex = MV1SearchFrame(m_hndl, CAM_POS_FRAME_NAME);
 		m_camTargetIndex = MV1SearchFrame(m_hndl, CAM_TARGET_FRAME_NAME);
+		m_weaponUltIndex = MV1SearchFrame(m_hndl, WEAPON_ULT_FRAME_NAME);
+		m_hipsIndex = MV1SearchFrame(m_hndl, HIPS_FRAME_NAME);
+
+		//カットインの表情に使うシェイプを探しておく
+		m_blinkShapeNum = SearchShapes(SHAPE_BLINK_NAME, m_blinkShape);
+		m_angryShapeNum = SearchShapes(SHAPE_ANGRY_NAME, m_angryShape);
+		m_isFaceActive = false;
+
+		SetupWeaponUltAdjust();
 	}
 
 	if (m_weaponHndl == -1)
@@ -104,6 +122,127 @@ void MeleeCharacter::Load()
 		m_weaponHndl2 = MV1DuplicateModel(m_weaponHndl);
 		BrightenModelAmbient(m_weaponHndl);
 		BrightenModelAmbient(m_weaponHndl2);
+	}
+}
+
+//Weapon_Ultボーンから剣を置くための補正行列を求める
+//必殺技のアニメのWEAPON_ULT_REF_FRAMEでは、Blenderの剣が右手でふつうに握られている。
+//そのフレームで「右手に持たせたときの剣の行列」と一致するように、Weapon_Ultボーンとの差を補正行列として覚えておく。
+//(Blenderの剣のモデルの向きとゲームの剣のモデルの向きの違いを、計算で吸収するため)
+void MeleeCharacter::SetupWeaponUltAdjust()
+{
+	m_weaponUltAdjust = MGetIdent();
+	if (m_weaponUltIndex < 0 || m_handFrameIndexR < 0)
+	{
+		return;
+	}
+
+	//今のアニメ(待機)を一時的に0%にして、必殺技のアニメだけの姿勢にする
+	if (m_animData.m_attachID != -1)
+	{
+		MV1SetAttachAnimBlendRate(m_hndl, m_animData.m_attachID, 0.0f);
+	}
+	int attachID = MV1AttachAnim(m_hndl, ANIMID_ULT);
+	if (attachID != -1)
+	{
+		MV1SetAttachAnimTime(m_hndl, attachID, WEAPON_ULT_REF_FRAME);
+
+		MATRIX handMatrix = MV1GetFrameLocalWorldMatrix(m_hndl, m_handFrameIndexR);
+		MATRIX weaponMatrix = MV1GetFrameLocalWorldMatrix(m_hndl, m_weaponUltIndex);
+
+		//右手に持たせるときの補正(UpdateWeaponと同じ)
+		MATRIX handAdjust = MMult(MMult(MMult(MGetScale(VGet(WEAPON_SCALE, WEAPON_SCALE, WEAPON_SCALE)),
+			MGetRotX(WEAPON_ROT_X)), MGetRotY(WEAPON_ROT_Y)), MGetRotZ(WEAPON_ROT_Z));
+
+		//剣 = handAdjust * 右手 = (handAdjust * 右手 * Weapon_Ultの逆行列) * Weapon_Ult
+		m_weaponUltAdjust = MMult(MMult(handAdjust, handMatrix), MInverse(weaponMatrix));
+
+		MV1DetachAnim(m_hndl, attachID);
+	}
+
+	//待機アニメを元に戻す
+	if (m_animData.m_attachID != -1)
+	{
+		MV1SetAttachAnimBlendRate(m_hndl, m_animData.m_attachID, m_animData.m_blendRate);
+	}
+}
+
+//指定した名前のシェイプをすべて探す(顔のメッシュが複数あると同じ名前のシェイプが複数ある)
+int MeleeCharacter::SearchShapes(const char* name, int* indices) const
+{
+	int found = 0;
+	int shapeNum = MV1GetShapeNum(m_hndl);
+	for (int i = 0; i < shapeNum && found < FACE_SHAPE_MAX; i++)
+	{
+		const TCHAR* shapeName = MV1GetShapeName(m_hndl, i);
+		if (shapeName != NULL && strcmp(shapeName, name) == 0)
+		{
+			indices[found] = i;
+			found++;
+		}
+	}
+	return found;
+}
+
+//シェイプの値をまとめて設定する
+void MeleeCharacter::SetShapes(const int* indices, int num, float rate)
+{
+	for (int i = 0; i < num; i++)
+	{
+		MV1SetShapeRate(m_hndl, indices[i], rate);
+	}
+}
+
+namespace {
+	//カットインの表情のキー(フレーム, 値)。BlenderのUlt_Faceアクションと同じ値
+	struct FaceKey { float frame; float value; };
+	const FaceKey BLINK_KEYS[] = {
+		{ 0.0f, 0.0f }, { 60.0f, 0.0f }, { 61.0f, 1.0f }, { 87.6f, 1.0f },
+		{ 89.8f, 0.35f }, { 92.0f, 0.0f }, { 93.0f, 0.12f }, { 120.0f, 0.12f },
+	};
+	const FaceKey ANGRY_KEYS[] = {
+		{ 0.0f, 0.0f }, { 89.8f, 0.0f }, { 92.0f, 0.3f }, { 93.0f, 0.35f }, { 120.0f, 0.35f },
+	};
+
+	//キーの間を直線でつないで、指定フレームの値を求める
+	float SampleFaceKeys(const FaceKey* keys, int num, float frame)
+	{
+		if (frame <= keys[0].frame)
+		{
+			return keys[0].value;
+		}
+		for (int i = 0; i < num - 1; i++)
+		{
+			if (frame < keys[i + 1].frame)
+			{
+				float t = (frame - keys[i].frame) / (keys[i + 1].frame - keys[i].frame);
+				return keys[i].value + (keys[i + 1].value - keys[i].value) * t;
+			}
+		}
+		return keys[num - 1].value;
+	}
+}
+
+//カットイン中の表情をアニメのフレームに合わせて設定する(表情のアクションはFBXに書き出されないのでコードで動かす)
+void MeleeCharacter::UpdateUltFace()
+{
+	if (IsUltCutIn() == true)
+	{
+		float frame = m_animData.m_nowFrm;
+		SetShapes(m_blinkShape, m_blinkShapeNum,
+			SampleFaceKeys(BLINK_KEYS, sizeof(BLINK_KEYS) / sizeof(BLINK_KEYS[0]), frame));
+		SetShapes(m_angryShape, m_angryShapeNum,
+			SampleFaceKeys(ANGRY_KEYS, sizeof(ANGRY_KEYS) / sizeof(ANGRY_KEYS[0]), frame));
+		m_isFaceActive = true;
+		return;
+	}
+
+	//カットインが終わったら表情を元に戻す(1回だけ)
+	if (m_isFaceActive == true)
+	{
+		SetShapes(m_blinkShape, m_blinkShapeNum, 0.0f);
+		SetShapes(m_angryShape, m_angryShapeNum, 0.0f);
+		m_isFaceActive = false;
 	}
 }
 
@@ -685,6 +824,17 @@ bool MeleeCharacter::GetSwordPos(VECTOR& pos) const
 	return true;
 }
 
+//必殺技の斬撃中に、カメラが追いかける位置(腰のボーン)を取得する
+bool MeleeCharacter::GetUltAttackFocus(VECTOR& pos) const
+{
+	if (m_animData.m_index != ANIMID_ULT || m_hipsIndex < 0)
+	{
+		return false;
+	}
+	pos = MV1GetFramePosition(m_hndl, m_hipsIndex);
+	return true;
+}
+
 float MeleeCharacter::GetAttackPower()const
 {
 	switch (m_animData.m_index)
@@ -746,6 +896,15 @@ void MeleeCharacter::UpdateWeapon()
 	MATRIX rotMatrixZ = MGetRotZ(WEAPON_ROT_Z);
 	//サイズ調整 → X回転 → Y回転 → Z回転、の順で先に掛け合わせておく(手の位置・向きへの適用はこのあと)
 	MATRIX adjustMatrix = MMult(MMult(MMult(scaleMatrix, rotMatrixX), rotMatrixY), rotMatrixZ);
+
+	//必殺技中(カットイン・斬撃)は、Blenderと同じようにWeapon_Ultボーンに剣を置く
+	//(歩きでは地面に刺さっていて、顔のアップでは顔の前を通るなど、手とは別に動くため)
+	if (IsUsingUlt() == true && m_weaponUltIndex >= 0)
+	{
+		MATRIX weaponMatrix = MV1GetFrameLocalWorldMatrix(m_hndl, m_weaponUltIndex);
+		MV1SetMatrix(m_weaponHndl, MMult(m_weaponUltAdjust, weaponMatrix));
+		return;
+	}
 
 	//右手のボーンの今の姿勢(ワールド行列)を取得し、サイズ・向きを調整した上で刀のモデルに適用する
 	if (m_handFrameIndexR != -1)

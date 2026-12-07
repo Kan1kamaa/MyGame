@@ -18,6 +18,24 @@ private:
 	int m_handFrameIndexR; //右手のボーン(フレーム)番号。見つからなければ-1
 	int m_camPosIndex;     //カットイン用カメラ位置のボーン(フレーム)番号。見つからなければ負の値
 	int m_camTargetIndex;  //カットイン用カメラ注視点のボーン(フレーム)番号。見つからなければ負の値
+	int m_weaponUltIndex;  //必殺技中に剣を置くボーン(Weapon_Ult)の番号。見つからなければ負の値
+	int m_hipsIndex;       //腰のボーンの番号(必殺技の斬撃中にカメラが追いかける)。見つからなければ負の値
+	MATRIX m_weaponUltAdjust; //Weapon_Ultボーンの行列に掛けて、剣のモデルを置く位置・向きにする補正行列
+	bool m_isFaceActive;   //カットインの表情(シェイプ)を今かけているか
+
+	//表情に使うシェイプの番号(同じ名前のシェイプが複数のメッシュにあるので全部覚えておく)
+	static const int FACE_SHAPE_MAX = 8;
+	int m_blinkShape[FACE_SHAPE_MAX];
+	int m_blinkShapeNum;
+	int m_angryShape[FACE_SHAPE_MAX];
+	int m_angryShapeNum;
+
+	//Weapon_Ultボーンから剣を置くための補正行列を、必殺技のアニメの1フレームを使って求める
+	void SetupWeaponUltAdjust();
+	//指定した名前のシェイプ番号をすべて探してindicesに入れる。見つかった数を返す
+	int SearchShapes(const char* name, int* indices) const;
+	//シェイプの値をまとめて設定する
+	void SetShapes(const int* indices, int num, float rate);
 	//指定した段の攻撃モーションを開始する
 	void StartAttack(int stage);
 	//ジャンプ開始モーションを再生する
@@ -73,6 +91,8 @@ public:
 	float GetLungeSpeed() const;
 	void UpdateWeapon();
 	void DrawWeapon();
+	//カットイン中の表情(目を閉じる・眉を寄せる)をアニメのフレームに合わせて設定する
+	void UpdateUltFace();
 	int GetWeaponFrameIndex() const { return m_handFrameIndexL; }
 	int GetWeaponFrameIndexR() const { return m_handFrameIndexR; }
 
@@ -82,6 +102,8 @@ public:
 	float GetCutInFrame() const;
 	//剣を持っている手(右手)のボーンの座標を取得する。見つからなければfalse
 	bool GetSwordPos(VECTOR& pos) const;
+	//必殺技の斬撃中に、カメラが追いかける位置(腰のボーン)を取得する。斬撃中でなければfalse
+	bool GetUltAttackFocus(VECTOR& pos) const;
 
 	float GetAttackPower() const override;
 

@@ -602,6 +602,18 @@ bool CharacterManager::GetCutInCamera(VECTOR& pos, VECTOR& target)const
 	return m_char.GetCutInCamera(pos, target);
 }
 
+//カットインのフレーム数を取り次ぐ
+float CharacterManager::GetCutInFrame() const
+{
+	return m_char.GetCutInFrame();
+}
+
+//剣のボーンの座標を取り次ぐ
+bool CharacterManager::GetSwordPos(VECTOR& pos) const
+{
+	return m_char.GetSwordPos(pos);
+}
+
 //----------------------
 //	近接攻撃の当たり判定
 //----------------------

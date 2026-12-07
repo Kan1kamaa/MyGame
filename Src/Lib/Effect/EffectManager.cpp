@@ -27,6 +27,8 @@ namespace {
 		{"Data/Effect/Overload/Overload.efkefc",0.0f,0.1f,10.0f,0.0f},
 		{"Data/Effect/Shock/Shock.efkefc",0.0f,0.0f,20.0f,0.0f},
 		{"Data/Effect/Vaporize/Vaporize.efkefc",0.0f,-10.0f,30.0f,0.0f},
+		{"Data/Effect/SwordCutIn/cutin_charge.efkefc",0.0f,0.0f,5.0f,0.0f},	//EFFECT_CUTIN_CHARGE(剣のボーンの位置に出す)
+		{"Data/Effect/SwordCutIn/cutin_burst.efkefc",0.0f,0.0f,5.0f,0.0f},	//EFFECT_CUTIN_BURST(キャラの足元に出す)
 
 	};
 }

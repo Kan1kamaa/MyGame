@@ -78,6 +78,10 @@ public:
 
 	//カットイン中のカメラの位置と注視点を取得する。カットイン中でなければfalse
 	bool GetCutInCamera(VECTOR& pos, VECTOR& target)const;
+	//カットインのアニメが今何フレーム目か。カットイン中でなければ-1
+	float GetCutInFrame() const;
+	//剣を持っている手(右手)のボーンの座標を取得する。見つからなければfalse
+	bool GetSwordPos(VECTOR& pos) const;
 
 	float GetAttackPower() const override;
 

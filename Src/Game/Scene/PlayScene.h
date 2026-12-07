@@ -32,11 +32,24 @@ private:
 	FairyManager fairy;
 	
 	LockOn lockon;
+
+	//--- 必殺技カットインの演出 ---
+	int   m_cutInChargeHndl = -1;		//再生中のcutin_chargeのハンドル(-1=再生していない)
+	int   m_cutInBurstHndl = -1;		//再生中のcutin_burstのハンドル(-1=再生していない)
+	bool  m_cutInBurstPlayed = false;	//今回のカットインでburstをもう再生したか
+	bool  m_wasCutIn = false;			//前フレームがカットイン中だったか(終わった瞬間の検出用)
+	float m_whiteRate = 0.0f;			//画面の白さ(0.0=白くない 〜 1.0=真っ白)
+	float m_whiteReturnStart = 0.0f;	//カットイン終了時点の白さ(ここから白を引かせる)
+	int   m_whiteReturnCnt = 0;			//カットイン終了後、白が引くまでの残りフレーム数
 public:
 	//描画
 	void Draw();
 
 private:
+	//必殺技カットインの演出(エフェクトの再生・停止と、画面の白さの計算)を進める
+	void UpdateUltCutIn();
+	//演出をすべてやめて、最初の状態に戻す
+	void ResetUltCutIn();
 	//初期化
 	void Init();
 	//ロード

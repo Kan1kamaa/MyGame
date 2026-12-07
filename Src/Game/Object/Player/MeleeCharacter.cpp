@@ -664,6 +664,27 @@ bool MeleeCharacter::GetCutInCamera(VECTOR& pos, VECTOR& target) const
 	return true;
 }
 
+//カットインのアニメが今何フレーム目か(カットイン中でなければ-1)
+float MeleeCharacter::GetCutInFrame() const
+{
+	if (IsUltCutIn() == false)
+	{
+		return -1.0f;
+	}
+	return m_animData.m_nowFrm;
+}
+
+//剣を持っている手(右手)のボーンの座標を取得する
+bool MeleeCharacter::GetSwordPos(VECTOR& pos) const
+{
+	if (m_handFrameIndexR < 0)
+	{
+		return false;
+	}
+	pos = MV1GetFramePosition(m_hndl, m_handFrameIndexR);
+	return true;
+}
+
 float MeleeCharacter::GetAttackPower()const
 {
 	switch (m_animData.m_index)

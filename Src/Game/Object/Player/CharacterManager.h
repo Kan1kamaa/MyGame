@@ -99,4 +99,8 @@ public:
 	//@pos : カメラの位置  @target : カメラが見る位置
 	//@return : true = カットイン中で取得成功  false = それ以外
 	bool GetCutInCamera(VECTOR& pos, VECTOR& target)const;
+	//必殺技カットインのアニメが今何フレーム目か。カットイン中でなければ-1
+	float GetCutInFrame() const;
+	//剣を持っている手のボーンの座標を取得する。見つからなければfalse
+	bool GetSwordPos(VECTOR& pos) const;
 };

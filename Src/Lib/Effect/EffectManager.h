@@ -20,6 +20,8 @@ public:
 		EFFECT_OVERLOAD,
 		EFFECT_SHOCK,
 		EFFECT_VAPORIZE,
+		EFFECT_CUTIN_CHARGE,		//必殺技カットイン:剣を握ってからの溜め
+		EFFECT_CUTIN_BURST,			//必殺技カットイン:決めポーズでの爆発
 
 		EFFECT_NUM			// 全エフェクト数
 	};

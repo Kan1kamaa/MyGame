@@ -3,6 +3,44 @@
 //ボスの出現座標(プレイヤーのスポーン地点から少し離れた場所)
 static const VECTOR BOSS_SPAWN_POS = { 0.0f, 0.0f, 300.0f };
 
+//必殺技カットインの演出タイミング(カットインのアニメの何フレーム目か)
+static const float CUTIN_CHARGE_START = 60.0f;		//手が剣を握った瞬間:cutin_chargeを再生(剣のボーンに追従させる)
+static const float CUTIN_WHITE_OUT_START = 168.0f;	//ホワイトアウト開始:cutin_chargeを止めて画面を白くしていく
+static const float CUTIN_WHITE_FULL = 174.0f;		//真っ白:決めポーズのカメラに切り替わる。同じフレームでcutin_burstを再生
+static const float CUTIN_WHITE_IN_END = 186.0f;		//白が引ききる
+static const float CUTIN_WHITE2_START = 216.0f;		//2回目のホワイトアウト開始
+static const float CUTIN_WHITE2_FULL = 228.0f;		//真っ白:cutin_burstを止める(ゲームに戻る)
+static const int   CUTIN_RETURN_FRAMES = 12;		//カットイン終了後、ゲーム画面で白が引くまでのフレーム数
+
+//カットインのフレーム数から、画面の白さ(0.0〜1.0)を求める
+static float CalcCutInWhite(float frame)
+{
+	//1回目のホワイトアウト:だんだん白くなる
+	if (frame < CUTIN_WHITE_OUT_START)
+	{
+		return 0.0f;
+	}
+	if (frame < CUTIN_WHITE_FULL)
+	{
+		return (frame - CUTIN_WHITE_OUT_START) / (CUTIN_WHITE_FULL - CUTIN_WHITE_OUT_START);
+	}
+	//真っ白から、だんだん元の画面に戻る
+	if (frame < CUTIN_WHITE_IN_END)
+	{
+		return 1.0f - (frame - CUTIN_WHITE_FULL) / (CUTIN_WHITE_IN_END - CUTIN_WHITE_FULL);
+	}
+	if (frame < CUTIN_WHITE2_START)
+	{
+		return 0.0f;
+	}
+	//2回目のホワイトアウト:だんだん白くなって、真っ白のままゲームに戻る
+	if (frame < CUTIN_WHITE2_FULL)
+	{
+		return (frame - CUTIN_WHITE2_START) / (CUTIN_WHITE2_FULL - CUTIN_WHITE2_START);
+	}
+	return 1.0f;
+}
+
 
 // 描画処理
 void PlayScene::Draw()
@@ -19,6 +57,17 @@ void PlayScene::Draw()
 	//GameCollision::DrawExplosionDebug();	//爆発の範囲の表示(デバッグ用)
 	effect.Draw();
 	lockon.Draw();
+
+	//必殺技カットインのホワイトアウト(HUDも含めて、一番手前に白を重ねる)
+	if (m_whiteRate > 0.0f)
+	{
+		int screenW = 0;
+		int screenH = 0;
+		GetDrawScreenSize(&screenW, &screenH);
+		SetDrawBlendMode(DX_BLENDMODE_ALPHA, (int)(255.0f * m_whiteRate));
+		DrawBox(0, 0, screenW, screenH, GetColor(255, 255, 255), TRUE);
+		SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
+	}
 }
 
 //初期化
@@ -34,6 +83,7 @@ void PlayScene::Init()
 	boss.Init();
 	effect.Init();
 	lockon.Init();
+	ResetUltCutIn();
 	m_state = LOAD;
 }
 
@@ -132,7 +182,92 @@ void PlayScene::Update()
 	{
 		SetCameraPositionAndTarget_UpVecY(cutPos, cutTarget);
 	}
+	//カットイン中のエフェクトと白さを進める(手のボーンの位置はplayer.Update()の後に読む)
+	UpdateUltCutIn();
 	effect.Update();
+}
+
+//演出をすべてやめて、最初の状態に戻す
+void PlayScene::ResetUltCutIn()
+{
+	effect.Stop(m_cutInChargeHndl);
+	effect.Stop(m_cutInBurstHndl);
+	m_cutInChargeHndl = -1;
+	m_cutInBurstHndl = -1;
+	m_cutInBurstPlayed = false;
+	m_wasCutIn = false;
+	m_whiteRate = 0.0f;
+	m_whiteReturnStart = 0.0f;
+	m_whiteReturnCnt = 0;
+}
+
+//必殺技カットインの演出を進める
+void PlayScene::UpdateUltCutIn()
+{
+	float frame = player.GetCutInFrame();	//カットイン中でなければ-1
+	float rotY = player.GetRot().y;
+
+	if (frame >= 0.0f)
+	{
+		m_wasCutIn = true;
+		m_whiteRate = CalcCutInWhite(frame);
+
+		//溜めのエフェクト:剣を握ってから白くなり始めるまで。毎フレーム剣のボーンの位置に合わせる
+		if (frame >= CUTIN_CHARGE_START && frame < CUTIN_WHITE_OUT_START)
+		{
+			VECTOR swordPos;
+			if (player.GetSwordPos(swordPos) == true)
+			{
+				if (m_cutInChargeHndl == -1)
+				{
+					m_cutInChargeHndl = effect.Play(EffectManager::EFFECT_CUTIN_CHARGE, swordPos, rotY);
+				}
+				else
+				{
+					effect.SetPos(m_cutInChargeHndl, EffectManager::EFFECT_CUTIN_CHARGE, swordPos, rotY);
+				}
+			}
+		}
+		else if (m_cutInChargeHndl != -1)
+		{
+			//ホワイトアウトが始まったら溜めのエフェクトを止める
+			effect.Stop(m_cutInChargeHndl);
+			m_cutInChargeHndl = -1;
+		}
+
+		//爆発のエフェクト:真っ白になったフレームで1回だけ再生(カメラも同じフレームで決めポーズに切り替わる)
+		if (frame >= CUTIN_WHITE_FULL && m_cutInBurstPlayed == false)
+		{
+			m_cutInBurstHndl = effect.Play(EffectManager::EFFECT_CUTIN_BURST, player.GetPos(), rotY);
+			m_cutInBurstPlayed = true;
+		}
+		//2回目に真っ白になったら爆発のエフェクトを止める
+		if (frame >= CUTIN_WHITE2_FULL && m_cutInBurstHndl != -1)
+		{
+			effect.Stop(m_cutInBurstHndl);
+			m_cutInBurstHndl = -1;
+		}
+		return;
+	}
+
+	//カットインが終わった瞬間:残っているエフェクトを止めて、今の白さからゲーム画面で白を引かせる
+	if (m_wasCutIn == true)
+	{
+		float rateAtEnd = m_whiteRate;
+		ResetUltCutIn();
+		m_whiteReturnStart = rateAtEnd;
+		m_whiteReturnCnt = CUTIN_RETURN_FRAMES;
+	}
+
+	if (m_whiteReturnCnt > 0)
+	{
+		m_whiteRate = m_whiteReturnStart * (float)m_whiteReturnCnt / (float)CUTIN_RETURN_FRAMES;
+		m_whiteReturnCnt--;
+	}
+	else
+	{
+		m_whiteRate = 0.0f;
+	}
 }
 
 // 終了処理

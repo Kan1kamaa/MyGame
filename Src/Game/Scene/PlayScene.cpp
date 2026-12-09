@@ -52,18 +52,31 @@ static float CalcCutInWhite(float frame)
 // 描画処理
 void PlayScene::Draw()
 {
+	//必殺技のカットイン中は、HUDやロックオンの印を出さない(演出の邪魔になるため)
+	bool isCutIn = false;
+	if (player.GetCutInFrame() >= 0.0f)
+	{
+		isCutIn = true;
+	}
+
 	field.Draw();
 	sky.Draw();
 	player.DrawPL();
 	fairy.Draw();
-	player.DrawHUD();
+	if (isCutIn == false)
+	{
+		player.DrawHUD();
+	}
 	shot.Draw();
 	camera.Draw();
 	enemy.Draw();
 	boss.Draw();
 	//GameCollision::DrawExplosionDebug();	//爆発の範囲の表示(デバッグ用)
 	effect.Draw();
-	lockon.Draw();
+	if (isCutIn == false)
+	{
+		lockon.Draw();
+	}
 
 	//必殺技カットインのホワイトアウト(HUDも含めて、一番手前に白を重ねる)
 	if (m_whiteRate > 0.0f)

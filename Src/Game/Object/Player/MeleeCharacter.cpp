@@ -17,9 +17,6 @@ namespace {
 	const char* CAM_TARGET_FRAME_NAME = "Cam_Target"; //カットイン用:カメラが見る位置のボーン名
 	const char* WEAPON_ULT_FRAME_NAME = "Weapon_Ult"; //必殺技中に剣を置くボーン名(Blenderの剣はこのボーンの子)
 	const char* HIPS_FRAME_NAME = "hips";             //腰のボーン名
-	//Weapon_Ultの補正行列を求めるときに使う、必殺技(斬撃)のアニメのフレーム。
-	//このフレームではBlenderの剣が右手でふつうに握られているので、右手に持たせたときと同じ位置になるように合わせる
-	const float WEAPON_ULT_REF_FRAME = 56.0f;
 	//カットインの表情のシェイプ名
 	const char* SHAPE_BLINK_NAME = "EYE_Blink";
 	const char* SHAPE_ANGRY_NAME = "BRM_Angry";
@@ -125,46 +122,17 @@ void MeleeCharacter::Load()
 	}
 }
 
-//Weapon_Ultボーンから剣を置くための補正行列を求める
-//必殺技のアニメのWEAPON_ULT_REF_FRAMEでは、Blenderの剣が右手でふつうに握られている。
-//そのフレームで「右手に持たせたときの剣の行列」と一致するように、Weapon_Ultボーンとの差を補正行列として覚えておく。
-//(Blenderの剣のモデルの向きとゲームの剣のモデルの向きの違いを、計算で吸収するため)
+//Weapon_Ultボーンから剣を置くための補正行列を作る
+//Blenderの剣はWeapon_Ultボーンの子なので、ボーンから見た剣の向きはどのフレームでも同じ。
+//ゲームの剣のモデル(刃が+X、握りの中心が原点)をWeapon_Ultボーンの向きに合わせるには、
+//「サイズをWEAPON_SCALE倍」+「軸の入れ替え(モデルのX→ボーンのY、Y→Z、Z→X)」をすればよい。
+//(DxLibとBlenderで必殺技の12フレームを測って、この行列でBlenderの剣と一致することを確認済み)
 void MeleeCharacter::SetupWeaponUltAdjust()
 {
 	m_weaponUltAdjust = MGetIdent();
-	if (m_weaponUltIndex < 0 || m_handFrameIndexR < 0)
-	{
-		return;
-	}
-
-	//今のアニメ(待機)を一時的に0%にして、必殺技のアニメだけの姿勢にする
-	if (m_animData.m_attachID != -1)
-	{
-		MV1SetAttachAnimBlendRate(m_hndl, m_animData.m_attachID, 0.0f);
-	}
-	int attachID = MV1AttachAnim(m_hndl, ANIMID_ULT);
-	if (attachID != -1)
-	{
-		MV1SetAttachAnimTime(m_hndl, attachID, WEAPON_ULT_REF_FRAME);
-
-		MATRIX handMatrix = MV1GetFrameLocalWorldMatrix(m_hndl, m_handFrameIndexR);
-		MATRIX weaponMatrix = MV1GetFrameLocalWorldMatrix(m_hndl, m_weaponUltIndex);
-
-		//右手に持たせるときの補正(UpdateWeaponと同じ)
-		MATRIX handAdjust = MMult(MMult(MMult(MGetScale(VGet(WEAPON_SCALE, WEAPON_SCALE, WEAPON_SCALE)),
-			MGetRotX(WEAPON_ROT_X)), MGetRotY(WEAPON_ROT_Y)), MGetRotZ(WEAPON_ROT_Z));
-
-		//剣 = handAdjust * 右手 = (handAdjust * 右手 * Weapon_Ultの逆行列) * Weapon_Ult
-		m_weaponUltAdjust = MMult(MMult(handAdjust, handMatrix), MInverse(weaponMatrix));
-
-		MV1DetachAnim(m_hndl, attachID);
-	}
-
-	//待機アニメを元に戻す
-	if (m_animData.m_attachID != -1)
-	{
-		MV1SetAttachAnimBlendRate(m_hndl, m_animData.m_attachID, m_animData.m_blendRate);
-	}
+	m_weaponUltAdjust.m[0][0] = 0.0f; m_weaponUltAdjust.m[0][1] = WEAPON_SCALE; //モデルのX(刃の向き) → ボーンのY
+	m_weaponUltAdjust.m[1][1] = 0.0f; m_weaponUltAdjust.m[1][2] = WEAPON_SCALE; //モデルのY(刃の厚み) → ボーンのZ
+	m_weaponUltAdjust.m[2][2] = 0.0f; m_weaponUltAdjust.m[2][0] = WEAPON_SCALE; //モデルのZ(刃の幅)   → ボーンのX
 }
 
 //指定した名前のシェイプをすべて探す(顔のメッシュが複数あると同じ名前のシェイプが複数ある)

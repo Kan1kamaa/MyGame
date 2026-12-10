@@ -25,8 +25,8 @@ static const int   ULT_CAM_RETURN_FRAMES = 30;		//斬撃が終わってから通
 static const int   ULT_SLASH_START = 0;				//star_bladeを再生(剣のボーンに貼りつける)。傷の中心と向きもここで決める
 static const int   ULT_SCAR_START = 12;				//star_slash(傷)を傷の中心に再生(剣を振り始めるのに合わせて遅らせる)
 static const float ULT_SCAR_SPEED = 0.7f;			//star_slashの再生速度(1.0=そのまま。小さいほど傷がゆっくり増える)
-static const int   ULT_FINISH_FRAME = 112;			//star_bladeをStopRootで止める、star_finishを傷と同じ位置・向きで再生
-static const int   ULT_IMPACT_FRAME = 118;			//画面の黄色い白飛びとカメラの揺れを開始
+static const int   ULT_FINISH_FRAME = 124;			//star_bladeをStopRootで止める、star_finishを傷と同じ位置・向きで再生
+static const int   ULT_IMPACT_FRAME = 130;			//画面の黄色い白飛びとカメラの揺れを開始(star_finishの6フレーム後)
 static const float ULT_SCAR_FORWARD = 40.0f;		//傷の中心を、斬撃開始時のキャラの正面へどれだけ離すか(仮の値)
 static const int   ULT_FLASH_IN = 4;				//白飛び:明るくなるまでのフレーム数
 static const int   ULT_FLASH_OUT = 20;				//白飛び:明るさが引くまでのフレーム数
@@ -352,7 +352,7 @@ void PlayScene::UpdateUltSlash()
 			}
 		}
 
-		//112フレーム:star_bladeを止めて、star_finishを傷と同じ位置・向きに出す
+		//ULT_FINISH_FRAME:star_bladeを止めて、star_finishを傷と同じ位置・向きに出す
 		if (tick >= ULT_FINISH_FRAME && m_ultFinishPlayed == false)
 		{
 			effect.StopRoot(m_ultBladeHndl);
@@ -361,7 +361,7 @@ void PlayScene::UpdateUltSlash()
 			m_ultFinishPlayed = true;
 		}
 
-		//118フレーム:画面の黄色い白飛びとカメラの揺れ
+		//ULT_IMPACT_FRAME:画面の黄色い白飛びとカメラの揺れ
 		if (tick >= ULT_IMPACT_FRAME && m_ultImpactStarted == false)
 		{
 			StartScreenFlash(ULT_FLASH_IN, ULT_FLASH_OUT);

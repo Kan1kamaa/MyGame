@@ -27,9 +27,9 @@ namespace {
 		{"Data/Effect/Overload/Overload.efkefc",0.0f,0.1f,10.0f,0.0f},
 		{"Data/Effect/Shock/Shock.efkefc",0.0f,0.0f,20.0f,0.0f},
 		{"Data/Effect/Vaporize/Vaporize.efkefc",0.0f,-10.0f,30.0f,0.0f},
-		{"Data/Effect/SwordCutIn/cutin_charge.efkefc",0.0f,0.0f,5.0f,0.0f},	//EFFECT_CUTIN_CHARGE(剣のボーンの位置に出す)
-		{"Data/Effect/SwordCutIn/cutin_burst.efkefc",0.0f,10.0f,5.0f,0.0f},	//EFFECT_CUTIN_BURST(足元から10上げて胸の高さに出す。決めポーズのカメラは胸から上を映すため)
-		{"Data/Effect/StarSlash/star_blade.efkefc",0.0f,0.0f,10.0f,0.0f},	//EFFECT_STAR_BLADE(剣のボーンに貼りつける)
+		{"Data/Effect/SwordCutIn/cutin_charge.efkefc",0.0f,0.0f,20.0f,0.0f},	//EFFECT_CUTIN_CHARGE(剣のボーンの位置に出す)
+		{"Data/Effect/SwordCutIn/cutin_burst.efkefc",-10.0f,20.0f,25.0f,0.0f},	//EFFECT_CUTIN_BURST(足元から10上げて胸の高さに出す。決めポーズのカメラは胸から上を映すため)
+		{"Data/Effect/StarSlash/star_blade.efkefc",0.0f,0.0f,8.0f,0.0f},	//EFFECT_STAR_BLADE(剣のボーンに貼りつける)
 		{"Data/Effect/StarSlash/star_slash.efkefc",0.0f,0.0f,15.0f,0.0f},	//EFFECT_STAR_SLASH(傷の中心はPlaySceneで計算して渡す)
 		{"Data/Effect/StarSlash/star_finish.efkefc",0.0f,0.0f,15.0f,0.0f},	//EFFECT_STAR_FINISH(star_slashと同じ位置・向き)
 

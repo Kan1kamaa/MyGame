@@ -100,10 +100,16 @@ public:
 	bool GetCutInCamera(VECTOR& pos, VECTOR& target)const;
 	//カットインのアニメが今何フレーム目か。カットイン中でなければ-1
 	float GetCutInFrame() const;
+	//モデルの行列(位置・向き・大きさ)を取得する。カットイン用のマップをキャラに合わせて置くのに使う
+	MATRIX GetModelMatrix() const { return MV1GetMatrix(m_hndl); }
 	//剣を持っている手(右手)のボーンの座標を取得する。見つからなければfalse
 	bool GetSwordPos(VECTOR& pos) const;
 	//必殺技の斬撃中に、カメラが追いかける位置(腰のボーン)を取得する。斬撃中でなければfalse
 	bool GetUltAttackFocus(VECTOR& pos) const;
+	//必殺技の斬撃(後半)のアニメが今何フレーム目か。斬撃中でなければ-1
+	float GetUltFrame() const;
+	//剣のボーンの行列(位置と向き)を取得する。必殺技中はWeapon_Ult、なければ右手。見つからなければfalse
+	bool GetSwordMatrix(MATRIX& mat) const;
 
 	float GetAttackPower() const override;
 

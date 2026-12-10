@@ -146,6 +146,7 @@
     <ClCompile Include="Src\Game\Object\Enemy\EnemyBase.cpp" />
     <ClCompile Include="Src\Game\Object\Field\Field.cpp" />
     <ClCompile Include="Src\Game\Object\Field\Sky.cpp" />
+    <ClCompile Include="Src\Game\Object\Field\CutInStage.cpp" />
     <ClCompile Include="Src\Game\Object\Objectbase\Objectbase.cpp" />
     <ClCompile Include="Src\Game\Object\Player\CharacterManager.cpp" />
     <ClCompile Include="Src\Game\Object\Player\FairyBase.cpp" />
@@ -185,6 +186,7 @@
     <ClInclude Include="Src\Game\Object\Enemy\EnemyManager.h" />
     <ClInclude Include="Src\Game\Object\Field\Field.h" />
     <ClInclude Include="Src\Game\Object\Field\Sky.h" />
+    <ClInclude Include="Src\Game\Object\Field\CutInStage.h" />
     <ClInclude Include="Src\Game\Object\Objectbase\Objectbase.h" />
     <ClInclude Include="Src\Game\Object\Player\CharacterManager.h" />
     <ClInclude Include="Src\Game\Object\Player\FairyBase.h" />

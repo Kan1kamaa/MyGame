@@ -22,6 +22,9 @@ public:
 		EFFECT_VAPORIZE,
 		EFFECT_CUTIN_CHARGE,		//必殺技カットイン:剣を握ってからの溜め
 		EFFECT_CUTIN_BURST,			//必殺技カットイン:決めポーズでの爆発
+		EFFECT_STAR_BLADE,			//必殺技の斬撃:剣にまとわせる光(剣のボーンに貼りつける)
+		EFFECT_STAR_SLASH,			//必殺技の斬撃:地面の傷
+		EFFECT_STAR_FINISH,			//必殺技の斬撃:とどめ(傷と同じ位置・向き)
 
 		EFFECT_NUM			// 全エフェクト数
 	};
@@ -58,4 +61,10 @@ public:
 	bool IsPlaying(int playingHndl);
 	//再生中のエフェクトを止める
 	void Stop(int playingHndl);
+	//再生中のエフェクトの新しい発生だけを止める(出ている分は自然に消えるまで残る)
+	void StopRoot(int playingHndl);
+	//再生中のエフェクトを、ボーンの行列(位置と向き)に貼りつける。大きさは表のscaleを使う
+	void SetMatrix(int playingHndl, EffectId id, const MATRIX& boneMatrix);
+	//再生中のエフェクトの再生速度を変える(1.0=そのまま、0.5=半分の速さ)
+	void SetSpeed(int playingHndl, float speed);
 };

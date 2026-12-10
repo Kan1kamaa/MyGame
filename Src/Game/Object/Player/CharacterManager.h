@@ -101,8 +101,14 @@ public:
 	bool GetCutInCamera(VECTOR& pos, VECTOR& target)const;
 	//必殺技カットインのアニメが今何フレーム目か。カットイン中でなければ-1
 	float GetCutInFrame() const;
+	//キャラのモデルの行列を取得する(カットイン用のマップをキャラと同じ位置・向きに置くのに使う)
+	MATRIX GetModelMatrix() const;
 	//剣を持っている手のボーンの座標を取得する。見つからなければfalse
 	bool GetSwordPos(VECTOR& pos) const;
 	//必殺技の斬撃中にカメラが追いかける位置(腰)を取得する。斬撃中でなければfalse
 	bool GetUltAttackFocus(VECTOR& pos) const;
+	//必殺技の斬撃(後半)のアニメが今何フレーム目か。斬撃中でなければ-1
+	float GetUltFrame() const;
+	//剣のボーンの行列(位置と向き)を取得する。見つからなければfalse
+	bool GetSwordMatrix(MATRIX& mat) const;
 };

@@ -147,6 +147,9 @@
     <ClCompile Include="Src\Game\Object\Field\Sky.cpp">
       <Filter>ソース ファイル\Game\Object\Field</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Game\Object\Field\CutInStage.cpp">
+      <Filter>ソース ファイル\Game\Object\Field</Filter>
+    </ClCompile>
     <ClCompile Include="Src\Lib\Input\Input.cpp">
       <Filter>ソース ファイル\Lib\Input</Filter>
     </ClCompile>
@@ -255,6 +258,9 @@
       <Filter>ソース ファイル\Game\System</Filter>
     </ClInclude>
     <ClInclude Include="Src\Game\Object\Field\Sky.h">
+      <Filter>ソース ファイル\Game\Object\Field</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Game\Object\Field\CutInStage.h">
       <Filter>ソース ファイル\Game\Object\Field</Filter>
     </ClInclude>
     <ClInclude Include="Src\Lib\Common.h">

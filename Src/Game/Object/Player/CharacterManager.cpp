@@ -609,6 +609,12 @@ float CharacterManager::GetCutInFrame() const
 	return m_char.GetCutInFrame();
 }
 
+//キャラのモデルの行列を取り次ぐ
+MATRIX CharacterManager::GetModelMatrix() const
+{
+	return m_char.GetModelMatrix();
+}
+
 //剣のボーンの座標を取り次ぐ
 bool CharacterManager::GetSwordPos(VECTOR& pos) const
 {
@@ -619,6 +625,18 @@ bool CharacterManager::GetSwordPos(VECTOR& pos) const
 bool CharacterManager::GetUltAttackFocus(VECTOR& pos) const
 {
 	return m_char.GetUltAttackFocus(pos);
+}
+
+//斬撃のフレーム数を取り次ぐ
+float CharacterManager::GetUltFrame() const
+{
+	return m_char.GetUltFrame();
+}
+
+//剣のボーンの行列を取り次ぐ
+bool CharacterManager::GetSwordMatrix(MATRIX& mat) const
+{
+	return m_char.GetSwordMatrix(mat);
 }
 
 //----------------------

@@ -275,7 +275,7 @@ void MeleeCharacter::StartUltAttack()
 {
 	RequestAnimNoBlend(ANIMID_ULT, ANIM_SPEED);
 	m_attackStarted = true;
-	m_effectRequest = EffectManager::EFFECT_SWORDULT;
+	//斬撃のエフェクト(star_blade/star_slash/star_finish)はPlaySceneがフレームに合わせて出す
 }
 
 //被弾モーションを再生する
@@ -793,6 +793,32 @@ bool MeleeCharacter::GetSwordPos(VECTOR& pos) const
 }
 
 //必殺技の斬撃中に、カメラが追いかける位置(腰のボーン)を取得する
+//必殺技の斬撃(後半)のアニメが今何フレーム目か(斬撃中でなければ-1)
+float MeleeCharacter::GetUltFrame() const
+{
+	if (m_animData.m_index != ANIMID_ULT)
+	{
+		return -1.0f;
+	}
+	return m_animData.m_nowFrm;
+}
+
+//剣のボーンの行列を取得する(必殺技中はWeapon_Ult、なければ右手)
+bool MeleeCharacter::GetSwordMatrix(MATRIX& mat) const
+{
+	if (IsUsingUlt() == true && m_weaponUltIndex >= 0)
+	{
+		mat = MV1GetFrameLocalWorldMatrix(m_hndl, m_weaponUltIndex);
+		return true;
+	}
+	if (m_handFrameIndexR >= 0)
+	{
+		mat = MV1GetFrameLocalWorldMatrix(m_hndl, m_handFrameIndexR);
+		return true;
+	}
+	return false;
+}
+
 bool MeleeCharacter::GetUltAttackFocus(VECTOR& pos) const
 {
 	if (m_animData.m_index != ANIMID_ULT || m_hipsIndex < 0)

@@ -75,6 +75,8 @@ public:
 	void Step(const VECTOR& playerPos);
 	//描画(被弾直後は赤く光らせる)
 	void Draw();
+	//モデルだけを描く(影用の描画で使う。HPの文字などは描かない)
+	void DrawModelOnly();
 	//出現させる
 	//@pos : 出現させる座標
 	//@return : true = 成功  false = 失敗(既に出現中)

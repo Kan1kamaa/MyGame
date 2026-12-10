@@ -28,6 +28,9 @@ private:
 	Field field;
 	Sky sky;
 	CutInStage cutInStage;	//必殺技カットイン中だけ表示する背景(星空と魔法陣)
+
+	//影(シャドウマップ)のハンドル(Init()で作成、Fin()で破棄する。-1=作っていない)
+	int m_shadowHndl = -1;
 	//カメラ
 	CameraManager camera;
 	//精霊

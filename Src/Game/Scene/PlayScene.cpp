@@ -3,6 +3,13 @@
 //ボスの出現座標(プレイヤーのスポーン地点から少し離れた場所)
 static const VECTOR BOSS_SPAWN_POS = { 0.0f, 0.0f, 300.0f };
 
+//影(シャドウマップ)
+static const int   SHADOW_MAP_SIZE = 2048;		//影の細かさ(縦横のピクセル数。必ず2の累乗)
+static const float SHADOW_RANGE = 150.0f;		//プレイヤーを中心に、影を描く水平方向の範囲(半径)。広げるほど影が粗くなる
+static const float SHADOW_MIN_Y = -10.0f;		//影を描く範囲の高さの下限
+static const float SHADOW_MAX_Y = 200.0f;		//影を描く範囲の高さの上限(ボスのジャンプも入るように高め)
+static const bool  SHADOW_DEBUG_DRAW = false;	//影の確認用:シャドウマップの中身とライトの情報を画面左上に出す(確認が終わったらfalse)
+
 //必殺技カットインの演出タイミング(カットインのアニメの何フレーム目か)
 //(Ult_CutInは0〜120フレーム。歩き0〜30、手31〜60、顔61〜89、決めポーズ90〜120。腕と剣も90で持ち替える)
 static const float CUTIN_CHARGE_START = 54.0f;		//手が剣を握った瞬間:cutin_chargeを再生(剣のボーンに追従させる)
@@ -97,24 +104,74 @@ void PlayScene::Draw()
 	}
 	else
 	{
-		field.Draw();
+		if (m_shadowHndl != -1)
+		{
+			//影を描く範囲を、プレイヤーの周りに合わせる(毎フレーム合わせ直して、どこにいても影が出るようにする)
+			VECTOR playerPos = player.GetPos();
+			SetShadowMapDrawArea(m_shadowHndl,
+				VGet(playerPos.x - SHADOW_RANGE, SHADOW_MIN_Y, playerPos.z - SHADOW_RANGE),
+				VGet(playerPos.x + SHADOW_RANGE, SHADOW_MAX_Y, playerPos.z + SHADOW_RANGE));
+
+			//影用の描画:影を落とすもの(キャラクター)だけを描く。地面と空は描かない
+			ShadowMap_DrawSetup(m_shadowHndl);
+			player.DrawPL();
+			fairy.Draw();
+			enemy.Draw();
+			boss.DrawModelOnly();
+			ShadowMap_DrawEnd();
+		}
+
+		//空は影を受けないので、シャドウマップを使わずに先に描く
 		sky.Draw();
+
+		//影を受けるものを、シャドウマップを使って描く
+		SetUseShadowMap(0, m_shadowHndl);
+		field.Draw();
 		player.DrawPL();
 		fairy.Draw();
+		enemy.Draw();
+		boss.Draw();
+		SetUseShadowMap(0, -1);
+
 		if (isCutIn == false)
 		{
 			player.DrawHUD();
 		}
 		shot.Draw();
 		camera.Draw();
-		enemy.Draw();
-		boss.Draw();
 	}
 	//GameCollision::DrawExplosionDebug();	//爆発の範囲の表示(デバッグ用)
 	effect.Draw();
 	if (isCutIn == false)
 	{
 		lockon.Draw();
+	}
+
+	//影の確認用(デバッグ):シャドウマップの中身と、ライトの情報を表示する
+	if (SHADOW_DEBUG_DRAW == true)
+	{
+		if (m_shadowHndl != -1)
+		{
+			TestDrawShadowMap(m_shadowHndl, 0, 0, 256, 256);
+		}
+		VECTOR lightDir = GetLightDirection();
+		DrawFormatString(0, 260, GetColor(255, 255, 0), "shadow:%d light:%d dir(%.2f, %.2f, %.2f)",
+			m_shadowHndl, GetLightEnable(), lightDir.x, lightDir.y, lightDir.z);
+		//ライトの色(拡散光dif・環境光amb)
+		COLOR_F lightDif = GetLightDifColor();
+		COLOR_F lightAmb = GetLightAmbColor();
+		DrawFormatString(0, 280, GetColor(255, 255, 0), "light dif(%.2f %.2f %.2f) amb(%.2f %.2f %.2f)",
+			lightDif.r, lightDif.g, lightDif.b, lightAmb.r, lightAmb.g, lightAmb.b);
+		//地面のモデルの、最初の3つのマテリアルの色(拡散dif・環境amb・自己発光emi)
+		int materialNum = MV1GetMaterialNum(field.m_hndl);
+		for (int i = 0; i < materialNum && i < 3; i++)
+		{
+			COLOR_F dif = MV1GetMaterialDifColor(field.m_hndl, i);
+			COLOR_F amb = MV1GetMaterialAmbColor(field.m_hndl, i);
+			COLOR_F emi = MV1GetMaterialEmiColor(field.m_hndl, i);
+			DrawFormatString(0, 300 + i * 20, GetColor(255, 255, 0), "field mat%d dif(%.2f %.2f %.2f) amb(%.2f %.2f %.2f) emi(%.2f %.2f %.2f)",
+				i, dif.r, dif.g, dif.b, amb.r, amb.g, amb.b, emi.r, emi.g, emi.b);
+		}
 	}
 
 	//必殺技カットインのホワイトアウト(HUDも含めて、一番手前に白を重ねる)
@@ -158,6 +215,15 @@ void PlayScene::Init()
 	m_flashCnt = 0;
 	m_flashRate = 0.0f;
 	m_shakeCnt = 0;
+
+	//影(シャドウマップ)を作る。まだ作っていない時だけ
+	if (m_shadowHndl == -1)
+	{
+		m_shadowHndl = MakeShadowMap(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
+	}
+	//影の向きは、今のライトの向きに合わせる(モデルの明暗と、影の落ちる向きをそろえる)
+	SetShadowMapLightDirection(m_shadowHndl, GetLightDirection());
+
 	m_state = LOAD;
 }
 
@@ -580,6 +646,13 @@ void PlayScene::Fin()
 	enemy.Fin();
 	boss.Fin();
 	effect.Fin();
+
+	//影(シャドウマップ)を破棄する
+	if (m_shadowHndl != -1)
+	{
+		DeleteShadowMap(m_shadowHndl);
+		m_shadowHndl = -1;
+	}
 
 	m_nextScene = 0;	//とりあえずリザルトに
 	m_state = INIT;		//念のため最初に戻す

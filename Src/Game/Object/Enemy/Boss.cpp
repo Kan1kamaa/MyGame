@@ -426,6 +426,16 @@ void BossGolem::Step(const VECTOR& playerPos)
 }
 
 
+//モデルだけを描く(影用の描画で使う。影のデータに文字が混ざらないよう、HP表示などは描かない)
+void BossGolem::DrawModelOnly()
+{
+	if (m_isActive == false)
+	{
+		return;
+	}
+	MV1DrawModel(m_hndl);
+}
+
 //描画
 void BossGolem::Draw()
 {

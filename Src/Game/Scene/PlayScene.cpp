@@ -8,7 +8,7 @@ static const int   SHADOW_MAP_SIZE = 2048;		//影の細かさ(縦横のピクセ
 static const float SHADOW_RANGE = 150.0f;		//プレイヤーを中心に、影を描く水平方向の範囲(半径)。広げるほど影が粗くなる
 static const float SHADOW_MIN_Y = -10.0f;		//影を描く範囲の高さの下限
 static const float SHADOW_MAX_Y = 200.0f;		//影を描く範囲の高さの上限(ボスのジャンプも入るように高め)
-static const bool  SHADOW_DEBUG_DRAW = true;	//影の確認用:シャドウマップの中身とライトの情報を画面左上に出す(確認が終わったらfalse)
+static const bool  SHADOW_DEBUG_DRAW = false;	//影の確認用:シャドウマップの中身とライトの情報を画面左上に出す(確認が終わったらfalse)
 static const bool  SHADOW_TEST_FIELD_NORMAL = true;	//影の確認用:地面のマテリアルをトゥーンから通常に切り替える(トゥーンだと影が出ないかの確認)
 
 //必殺技カットインの演出タイミング(カットインのアニメの何フレーム目か)
@@ -136,32 +136,25 @@ void PlayScene::Draw()
 		{
 			SetUseShadowMap(0, m_shadowHndl);
 		}
-		//(影の確認用:確認表示中にF2キーを押している間は、ライトを真下から上向きに当てる。法線が裏返っていないかの確認)
+		//【一時的な対処】地面のモデル(Field_grassland)の法線が下向きに裏返っているため、
+		//地面を描く間だけライトを下から上向きに当てて、影が見えるようにしている。
+		//(上からのライトのままだと地面全体が暗くなり、影との差が出ない)
+		//キャラクターは普通のライトで描くので、ここでは地面だけを挟む。
+		//法線が正しいモデルに直したら(またはStage_OpenFieldなどに差し替えたら)、この前後の処理は消すこと
 		VECTOR savedLightDir = GetLightDirection();
-		bool isLightUpTest = false;
-		if (SHADOW_DEBUG_DRAW == true && CheckHitKey(KEY_INPUT_F2) != 0)
-		{
-			isLightUpTest = true;
-			SetLightDirection(VGet(0.0f, 1.0f, 0.0f));
-		}
+		SetLightDirection(VGet(0.0f, 1.0f, 0.0f));
 		field.Draw();
+		SetLightDirection(savedLightDir);
+
 		player.DrawPL();
 		fairy.Draw();
 		enemy.Draw();
 		boss.Draw();
 		SetUseShadowMap(0, -1);
-		if (isLightUpTest == true)
-		{
-			SetLightDirection(savedLightDir);
-		}
 		//どの確認をしているかを画面に出す
 		if (isShadowOffTest == true)
 		{
 			DrawFormatString(400, 260, GetColor(255, 80, 80), "F1: 影なし");
-		}
-		if (isLightUpTest == true)
-		{
-			DrawFormatString(400, 280, GetColor(255, 80, 80), "F2: ライトを下から上へ");
 		}
 
 		if (isCutIn == false)

@@ -8,7 +8,8 @@ static const int   SHADOW_MAP_SIZE = 2048;		//影の細かさ(縦横のピクセ
 static const float SHADOW_RANGE = 150.0f;		//プレイヤーを中心に、影を描く水平方向の範囲(半径)。広げるほど影が粗くなる
 static const float SHADOW_MIN_Y = -10.0f;		//影を描く範囲の高さの下限
 static const float SHADOW_MAX_Y = 200.0f;		//影を描く範囲の高さの上限(ボスのジャンプも入るように高め)
-static const bool  SHADOW_DEBUG_DRAW = false;	//影の確認用:シャドウマップの中身とライトの情報を画面左上に出す(確認が終わったらfalse)
+static const bool  SHADOW_DEBUG_DRAW = true;	//影の確認用:シャドウマップの中身とライトの情報を画面左上に出す(確認が終わったらfalse)
+static const bool  SHADOW_TEST_FIELD_NORMAL = true;	//影の確認用:地面のマテリアルをトゥーンから通常に切り替える(トゥーンだと影が出ないかの確認)
 
 //必殺技カットインの演出タイミング(カットインのアニメの何フレーム目か)
 //(Ult_CutInは0〜120フレーム。歩き0〜30、手31〜60、顔61〜89、決めポーズ90〜120。腕と剣も90で持ち替える)
@@ -125,13 +126,43 @@ void PlayScene::Draw()
 		sky.Draw();
 
 		//影を受けるものを、シャドウマップを使って描く
-		SetUseShadowMap(0, m_shadowHndl);
+		//(影の確認用:確認表示中にF1キーを押している間は、シャドウマップを使わずに描く)
+		bool isShadowOffTest = false;
+		if (SHADOW_DEBUG_DRAW == true && CheckHitKey(KEY_INPUT_F1) != 0)
+		{
+			isShadowOffTest = true;
+		}
+		if (isShadowOffTest == false)
+		{
+			SetUseShadowMap(0, m_shadowHndl);
+		}
+		//(影の確認用:確認表示中にF2キーを押している間は、ライトを真下から上向きに当てる。法線が裏返っていないかの確認)
+		VECTOR savedLightDir = GetLightDirection();
+		bool isLightUpTest = false;
+		if (SHADOW_DEBUG_DRAW == true && CheckHitKey(KEY_INPUT_F2) != 0)
+		{
+			isLightUpTest = true;
+			SetLightDirection(VGet(0.0f, 1.0f, 0.0f));
+		}
 		field.Draw();
 		player.DrawPL();
 		fairy.Draw();
 		enemy.Draw();
 		boss.Draw();
 		SetUseShadowMap(0, -1);
+		if (isLightUpTest == true)
+		{
+			SetLightDirection(savedLightDir);
+		}
+		//どの確認をしているかを画面に出す
+		if (isShadowOffTest == true)
+		{
+			DrawFormatString(400, 260, GetColor(255, 80, 80), "F1: 影なし");
+		}
+		if (isLightUpTest == true)
+		{
+			DrawFormatString(400, 280, GetColor(255, 80, 80), "F2: ライトを下から上へ");
+		}
 
 		if (isCutIn == false)
 		{
@@ -169,8 +200,8 @@ void PlayScene::Draw()
 			COLOR_F dif = MV1GetMaterialDifColor(field.m_hndl, i);
 			COLOR_F amb = MV1GetMaterialAmbColor(field.m_hndl, i);
 			COLOR_F emi = MV1GetMaterialEmiColor(field.m_hndl, i);
-			DrawFormatString(0, 300 + i * 20, GetColor(255, 255, 0), "field mat%d dif(%.2f %.2f %.2f) amb(%.2f %.2f %.2f) emi(%.2f %.2f %.2f)",
-				i, dif.r, dif.g, dif.b, amb.r, amb.g, amb.b, emi.r, emi.g, emi.b);
+			DrawFormatString(0, 300 + i * 20, GetColor(255, 255, 0), "field mat%d type:%d dif(%.2f %.2f %.2f) amb(%.2f %.2f %.2f) emi(%.2f %.2f %.2f)",
+				i, MV1GetMaterialType(field.m_hndl, i), dif.r, dif.g, dif.b, amb.r, amb.g, amb.b, emi.r, emi.g, emi.b);
 		}
 	}
 
@@ -231,6 +262,11 @@ void PlayScene::Init()
 void PlayScene::Load()
 {
 	field.Load();
+	//影の確認用:地面のマテリアルを通常に切り替える(mv1のファイルは変えず、読み込んだ後のモデルだけ変える)
+	if (SHADOW_TEST_FIELD_NORMAL == true)
+	{
+		MV1SetMaterialTypeAll(field.m_hndl, DX_MATERIAL_TYPE_NORMAL);
+	}
 	sky.Load();
 	cutInStage.Load();
 	enemy.Load();
